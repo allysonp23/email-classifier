@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: yoda-email-classifier
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DEBUG
+        value: false
+      - key: GEMINI_API_KEY
+        sync: false  # Set this manually in Render dashboard
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CUSTOM_DOMAIN
+        sync: false  # Optional: set if you have a custom domain
+    healthCheckPath: /

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yoda Email Classifier - Sabedoria Jedi para Classificação de Emails</title>
+    
+    <!-- Favicon -->
+    {% load static %}
+    <link rel="icon" href="{% static 'app/images/favicon.svg' %}" type="image/svg+xml">
+    <link rel="alternate icon" href="{% static 'app/images/favicon.svg' %}" type="image/x-icon">
+    <link rel="apple-touch-icon" href="{% static 'app/images/favicon.svg' %}">
+    
+    <!-- Stylesheets -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a3d2e 30%, #2d5a3d 70%, #4a7c59 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 219, 226, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 206, 84, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 219, 226, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        .container {
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+        .card {
+            border: 2px solid rgba(120, 219, 226, 0.3);
+            border-radius: 20px;
+            box-shadow: 
+                0 10px 30px rgba(0,0,0,0.5),
+                0 0 20px rgba(120, 219, 226, 0.1),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            background: rgba(20, 40, 30, 0.85);
+            color: #e8f5e8;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #2d5a3d 0%, #4a7c59 50%, #6b8e6b 100%);
+            color: #78dbea;
+            border-radius: 18px 18px 0 0 !important;
+            text-align: center;
+            padding: 2rem;
+            border-bottom: 2px solid rgba(120, 219, 226, 0.3);
+            position: relative;
+        }
+        .card-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(120, 219, 226, 0.1) 50%, transparent 70%);
+            border-radius: 18px 18px 0 0;
+            pointer-events: none;
+        }
+        .yoda-title {
+            font-family: 'Orbitron', monospace;
+            font-weight: 900;
+            text-shadow: 0 0 20px rgba(120, 219, 226, 0.6);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .yoda-icon {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px rgba(120, 219, 226, 0.4));
+            transition: all 0.3s ease;
+        }
+        .yoda-icon:hover {
+            filter: drop-shadow(0 0 15px rgba(120, 219, 226, 0.8));
+            transform: scale(1.05);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4a7c59 0%, #78dbea 100%);
+            border: 2px solid rgba(120, 219, 226, 0.5);
+            border-radius: 30px;
+            padding: 0.75rem 2rem;
+            transition: all 0.3s ease;
+            color: #0a0a0a;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 8px 25px rgba(0,0,0,0.3),
+                0 0 30px rgba(120, 219, 226, 0.4);
+            background: linear-gradient(135deg, #78dbea 0%, #4a7c59 100%);
+            color: #0a0a0a;
+        }
+        .form-control, .form-select {
+            border-radius: 15px;
+            border: 2px solid rgba(120, 219, 226, 0.3);
+            background: rgba(20, 40, 30, 0.7);
+            color: #e8f5e8;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #78dbea;
+            box-shadow: 0 0 0 0.2rem rgba(120, 219, 226, 0.25);
+            background: rgba(20, 40, 30, 0.9);
+        }
+        .form-control::placeholder {
+            color: rgba(232, 245, 232, 0.6);
+        }
+        .alert {
+            border-radius: 15px;
+            border: 2px solid rgba(120, 219, 226, 0.3);
+            background: rgba(20, 40, 30, 0.9);
+            color: #e8f5e8;
+        }
+        .alert-success {
+            border-color: rgba(120, 219, 226, 0.5);
+            background: rgba(74, 124, 89, 0.3);
+        }
+        .alert-danger {
+            border-color: rgba(255, 100, 100, 0.5);
+            background: rgba(139, 69, 19, 0.3);
+        }
+        .loading {
+            display: none;
+            color: #78dbea;
+        }
+        .result-card {
+            margin-top: 2rem;
+            display: none;
+        }
+        .badge-produtivo {
+            background: linear-gradient(135deg, #4a7c59 0%, #78dbea 100%);
+            color: #0a0a0a;
+            font-weight: 600;
+            text-shadow: none;
+        }
+        .badge-improdutivo {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            color: #0a0a0a;
+            font-weight: 600;
+            text-shadow: none;
+        }
+        .tab-content {
+            padding-top: 1rem;
+        }
+        .nav-tabs {
+            border-bottom: 2px solid rgba(120, 219, 226, 0.3);
+        }
+        .nav-tabs .nav-link {
+            border-radius: 15px 15px 0 0;
+            border: 2px solid rgba(120, 219, 226, 0.3);
+            border-bottom: none;
+            color: #78dbea;
+            font-weight: 600;
+            background: rgba(20, 40, 30, 0.5);
+            margin-right: 5px;
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #4a7c59 0%, #78dbea 100%);
+            color: #0a0a0a;
+            border-color: rgba(120, 219, 226, 0.5);
+        }
+        .nav-tabs .nav-link:hover {
+            background: rgba(120, 219, 226, 0.1);
+            color: #78dbea;
+        }
+        .jedi-quote {
+            font-style: italic;
+            color: #78dbea;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 0.5rem;
+        }
+        .card-body {
+            background: rgba(20, 40, 30, 0.3);
+        }
+        .bg-light {
+            background: rgba(120, 219, 226, 0.1) !important;
+            border: 1px solid rgba(120, 219, 226, 0.2);
+            color: #e8f5e8;
+        }
+        .text-muted {
+            color: #78dbea !important;
+        }
+        .spinner-border {
+            color: #78dbea !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h1 class="mb-0 yoda-title">
+                            <img src="{% static 'app/images/icon.png' %}" alt="Yoda Enterprise" class="yoda-icon me-3">
+                            YODA E-mail Classifier
+                        </h1>
+                        <p class="mb-0 mt-2">Sabedoria Jedi para Classificação de Emails</p>
+                        <p class="jedi-quote">"Do or do not, there is no try. Classify emails, you must."</p>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Abas para escolher tipo de input -->
+                        <ul class="nav nav-tabs mb-4" id="inputTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="text-tab" data-bs-toggle="tab" data-bs-target="#text-pane" type="button" role="tab">
+                                    <i class="fas fa-scroll me-2"></i>Holocron de Texto
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-pane" type="button" role="tab">
+                                    <i class="fas fa-database me-2"></i>Arquivo Jedi
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content" id="inputTabContent">
+                            <!-- Aba de Texto -->
+                            <div class="tab-pane fade show active" id="text-pane" role="tabpanel">
+                                <form id="textForm">
+                                    <div class="mb-4">
+                                        <label for="emailText" class="form-label">
+                                            <i class="fas fa-scroll me-2"></i>Mensagem do Holocron
+                                        </label>
+                                        <textarea class="form-control" id="emailText" name="text" rows="6" 
+                                                placeholder="Cole aqui o conteúdo do email que deseja analisar com a sabedoria Jedi..."></textarea>
+                                    </div>
+                                    <div class="text-center">
+                                        <button type="submit" class="btn btn-primary btn-lg">
+                                            <i class="fas fa-magic me-2"></i>Usar a Força
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Aba de Arquivo -->
+                            <div class="tab-pane fade" id="file-pane" role="tabpanel">
+                                <form id="fileForm" enctype="multipart/form-data">
+                                    <div class="mb-4">
+                                        <label for="emailFile" class="form-label">
+                                            <i class="fas fa-database me-2"></i>Arquivo dos Arquivos Jedi
+                                        </label>
+                                        <input class="form-control" type="file" id="emailFile" name="file" 
+                                               accept=".pdf,.txt,application/pdf,text/plain" required>
+                                        <div class="form-text">
+                                            <i class="fas fa-jedi me-1"></i>
+                                            Formatos aceitos pelo Conselho Jedi: PDF e TXT
+                                        </div>
+                                    </div>
+                                    <div class="text-center">
+                                        <button type="submit" class="btn btn-primary btn-lg">
+                                            <i class="fas fa-rocket me-2"></i>Transmitir à Força
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Loading -->
+                        <div class="loading text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Consultando a Força...</span>
+                            </div>
+                            <p class="mt-2">🌟 Consultando a sabedoria do Mestre Yoda...</p>
+                            <p class="jedi-quote">"Patience you must have, my young padawan."</p>
+                        </div>
+
+                        <!-- Resultado -->
+                        <div class="result-card">
+                            <div class="card mt-4">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-crystal-ball me-2"></i>Visão da Força
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <h6 class="text-muted">🎯 Classificação Jedi</h6>
+                                            <span id="classification" class="badge fs-6 px-3 py-2"></span>
+                                        </div>
+                                        <div class="col-md-8 mb-3">
+                                            <h6 class="text-muted">🧠 Sabedoria do Mestre</h6>
+                                            <p id="justification" class="mb-0"></p>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="mb-3">
+                                        <h6 class="text-muted">💬 Resposta do Conselho Jedi</h6>
+                                        <div class="bg-light p-3 rounded">
+                                            <p id="suggestedResponse" class="mb-0"></p>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <h6 class="text-muted">📜 Holocron Analisado</h6>
+                                        <div class="bg-light p-3 rounded">
+                                            <small id="emailContent" class="text-muted"></small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Alertas -->
+                        <div id="alerts"></div>
+                    </div>
+                </div>
+
+                <!-- Informações sobre as categorias -->
+                <div class="card mt-4">
+                    <div class="card-body">
+                        <h5 class="text-center"><i class="fas fa-jedi me-2"></i>Os Caminhos da Força</h5>
+                        <p class="jedi-quote">"Two paths there are, young padawan. Choose wisely, you must."</p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-success">
+                                    <i class="fas fa-lightsaber me-2"></i>Lado Produtivo da Força
+                                </h6>
+                                <p class="small">Mensagens que ação requerem, como:</p>
+                                <ul class="small">
+                                    <li>🔧 Solicitações de suporte técnico</li>
+                                    <li>❓ Dúvidas sobre sistemas</li>
+                                    <li>📋 Atualizações sobre casos</li>
+                                    <li>💼 Solicitações de trabalho</li>
+                                    <li>🚨 Questões urgentes</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-warning">
+                                    <i class="fas fa-peace me-2"></i>Lado Improdutivo da Força
+                                </h6>
+                                <p class="small">Mensagens que paciência requerem:</p>
+                                <ul class="small">
+                                    <li>🎉 Mensagens de felicitações</li>
+                                    <li>🙏 Agradecimentos</li>
+                                    <li>🎊 Convites sociais</li>
+                                    <li>📢 Informações gerais</li>
+                                    <li>💫 Mensagens inspiracionais</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <p class="jedi-quote">"Strong with the Force, this classifier is. Trust in it, you should."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_URL = '/email-classifier/';
+
+        // Função para mostrar alertas
+        function showAlert(message, type = 'danger') {
+            const alertsDiv = document.getElementById('alerts');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            alertsDiv.appendChild(alert);
+            
+            // Auto remove após 5 segundos
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        // Função para mostrar loading
+        function showLoading(show = true) {
+            const loading = document.querySelector('.loading');
+            const forms = document.querySelectorAll('form');
+            
+            if (show) {
+                loading.style.display = 'block';
+                forms.forEach(form => form.style.display = 'none');
+            } else {
+                loading.style.display = 'none';
+                forms.forEach(form => form.style.display = 'block');
+            }
+        }
+
+        // Função para mostrar resultado
+        function showResult(data) {
+            const resultCard = document.querySelector('.result-card');
+            const classification = document.getElementById('classification');
+            const justification = document.getElementById('justification');
+            const suggestedResponse = document.getElementById('suggestedResponse');
+            const emailContent = document.getElementById('emailContent');
+
+            // Definir classe do badge baseado na classificação
+            const badgeClass = data.analysis.classificacao.toLowerCase() === 'produtivo' 
+                ? 'badge-produtivo' 
+                : 'badge-improdutivo';
+
+            classification.className = `badge fs-6 px-3 py-2 ${badgeClass}`;
+            classification.textContent = data.analysis.classificacao;
+            justification.textContent = data.analysis.justificativa;
+            suggestedResponse.textContent = data.analysis.sugestao_resposta;
+            emailContent.textContent = data.email_content;
+
+            resultCard.style.display = 'block';
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Handler para formulário de texto
+        document.getElementById('textForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const text = document.getElementById('emailText').value.trim();
+            if (!text) {
+                showAlert('Vazio, o holocron está. Conteúdo adicionar, você deve.');
+                return;
+            }
+
+            showLoading(true);
+            document.querySelector('.result-card').style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('text', text);
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showResult(data);
+                    showAlert('Revelado pela Força, o conhecimento foi! 🌟', 'success');
+                } else {
+                    showAlert(data.error || 'Perturbação na Força, sinto. Tentar novamente, você deve.');
+                }
+            } catch (error) {
+                showAlert('Fraca, a conexão está. Reconectar-se à Força, deve.');
+                console.error('Erro:', error);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Handler para formulário de arquivo
+        document.getElementById('fileForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('emailFile');
+            if (!fileInput.files.length) {
+                showAlert('Escolhido, nenhum arquivo foi. Selecionar um, você deve.');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const allowedTypes = ['application/pdf', 'text/plain'];
+            const allowedExtensions = ['.pdf', '.txt'];
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            
+            // Verificar tamanho do arquivo
+            if (file.size > maxSize) {
+                showAlert('Muito grande, este arquivo é. Máximo de 10MB, aceito pelo Conselho Jedi.');
+                return;
+            }
+            
+            // Verificar extensão
+            if (!allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext))) {
+                showAlert('Aceito pelo Conselho Jedi, este formato não é. PDF ou TXT, usar você deve.');
+                return;
+            }
+            
+            // Verificar tipo MIME quando possível
+            if (file.type && !allowedTypes.includes(file.type)) {
+                showAlert('Suspeito, este arquivo parece. Verdadeiro PDF ou TXT, enviar você deve.');
+                return;
+            }
+            
+            // Verificação adicional para arquivos suspeitos
+            if (file.name.includes('..') || file.name.includes('/') || file.name.includes('\\')) {
+                showAlert('Perigoso, o nome deste arquivo é. Renomear, você deve.');
+                return;
+            }
+
+            showLoading(true);
+            document.querySelector('.result-card').style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showResult(data);
+                    showAlert('Processado pelo poder da Força, o arquivo foi! ⚡', 'success');
+                } else {
+                    showAlert(data.error || 'Corrompido, o arquivo pode estar. Verificar, você deve.');
+                }
+            } catch (error) {
+                showAlert('Interrompida, a transmissão foi. Tentar novamente, deve.');
+                console.error('Erro:', error);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Limpar resultado quando trocar de aba
+        document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', function() {
+                document.querySelector('.result-card').style.display = 'none';
+                document.getElementById('alerts').innerHTML = '';
+                
+                // Limpar formulários
+                document.getElementById('textForm').reset();
+                document.getElementById('fileForm').reset();
+            });
+        });
+    </script>
+</body>
+</html>
