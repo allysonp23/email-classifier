@@ -158,27 +158,27 @@ def extract_text_from_txt(txt_file):
 
 def create_email_analysis_prompt(email_content):
     return f"""
-Analise o seguinte email e forneça uma resposta estruturada em JSON com as seguintes informações:
+        Analise o seguinte email e forneça uma resposta estruturada em JSON com as seguintes informações:
 
-1. **Classificação**: Classifique o email em uma das categorias:
-   - "Produtivo": Emails que requerem uma ação ou resposta específica (ex.: solicitações de suporte técnico, atualização sobre casos em aberto, dúvidas sobre o sistema, solicitações de trabalho)
-   - "Improdutivo": Emails que não necessitam de uma ação imediata (ex.: mensagens de felicitações, agradecimentos, convites sociais)
+        1. **Classificação**: Classifique o email em uma das categorias:
+        - "Produtivo": Emails que requerem uma ação ou resposta específica (ex.: solicitações de suporte técnico, atualização sobre casos em aberto, dúvidas sobre o sistema, solicitações de trabalho)
+        - "Improdutivo": Emails que não necessitam de uma ação imediata (ex.: mensagens de felicitações, agradecimentos, convites sociais)
 
-2. **Justificativa**: Explique brevemente por que o email foi classificado dessa forma
+        2. **Justificativa**: Explique brevemente por que o email foi classificado dessa forma
 
-3. **Sugestão de Resposta**: Forneça uma sugestão de resposta automática apropriada para a classificação
+        3. **Sugestão de Resposta**: Forneça uma sugestão de resposta automática apropriada para a classificação
 
-Email para análise:
----
-{email_content}
----
+        Email para análise:
+        ---
+        {email_content}
+        ---
 
-Responda APENAS em formato JSON válido seguindo esta estrutura:
-{{
-    "classificacao": "Produtivo" ou "Improdutivo",
-    "justificativa": "Explicação da classificação",
-    "sugestao_resposta": "Texto da resposta sugerida"
-}}
+        Responda APENAS em formato JSON válido seguindo esta estrutura:
+        {{
+            "classificacao": "Produtivo" ou "Improdutivo",
+            "justificativa": "Explicação da classificação",
+            "sugestao_resposta": "Texto da resposta sugerida"
+        }}
 """
 
 @csrf_exempt
